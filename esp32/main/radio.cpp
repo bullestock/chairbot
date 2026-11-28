@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <mutex>
 
+static constexpr const char* TAG = "rad";
+
 // Ticks to wait for queue to become available
 #define ESPNOW_MAXDELAY 512
 

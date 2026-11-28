@@ -3,6 +3,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <driver/gpio.h>
+#include <driver/uart.h>
 
 // Motor control
 
@@ -36,11 +37,18 @@ static const auto GPIO_SD_MISO = GPIO_NUM_17;
 // Onboard LED
 static const auto GPIO_LED = GPIO_NUM_2;
 
+// GRBL
+
+constexpr const auto GRBL_UART_PORT = (uart_port_t) 2;
+constexpr const int GRBL_BAUD_RATE = 115200;
+
+// Pin definitions
+constexpr const int GRBL_TXD = 13;
+constexpr const int GRBL_RXD = 34;
+
 static const auto max_radio_idle_time = 200/portTICK_PERIOD_MS;
 
 // NVS keys
 
 constexpr const char* MAC_KEY = "mac";
 constexpr const char* MY_MAC_KEY = "mmac";
-
-constexpr const char* TAG = "CHB";

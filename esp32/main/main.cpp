@@ -11,6 +11,7 @@
 
 #include "battery.h"
 #include "console.h"
+#include "grbl.h"
 #include "i2s_audio.h"
 #include "motor.h"
 #include "nvs.h"
@@ -193,7 +194,7 @@ void main_loop(void* pvParameters)
     peripherals_blink_led(3);
     if (!i2s_init())
         peripherals_blink_led(10);
-    
+
     while (1)
     {
         ++loopcount;
@@ -222,7 +223,8 @@ void app_main()
     vTaskDelay(100/portTICK_PERIOD_MS);
     init_nvs();
     vTaskDelay(100/portTICK_PERIOD_MS);
-
+    grbl_init();
+    
     motor_a = std::make_unique<Motor>(LEDC_TIMER_0, LEDC_CHANNEL_0, LEDC_CHANNEL_1, GPIO_PWM0A_OUT, GPIO_PWM0B_OUT, pwm_freq);
     motor_b = std::make_unique<Motor>(LEDC_TIMER_1, LEDC_CHANNEL_2, LEDC_CHANNEL_3, GPIO_PWM1A_OUT, GPIO_PWM1B_OUT, pwm_freq);
 

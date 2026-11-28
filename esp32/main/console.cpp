@@ -2,6 +2,7 @@
 
 #include "battery.h"
 #include "config.h"
+#include "grbl.h"
 #include "i2s_audio.h"
 #include "motor.h"
 #include "nvs.h"
@@ -451,6 +452,20 @@ static int reboot(int, char**)
     return 0;
 }
 
+static int grbl_test(int, char**)
+{
+    printf("GRBL test: TX\n");
+    grbl_flush();
+    grbl_write("$I\n");
+    vTaskDelay(100 / portTICK_PERIOD_MS);
+    printf("RX\n");
+    char buf[100];
+    const auto n = grbl_read(buf, sizeof(buf));
+    buf[n] = 0;
+    printf("read %d: %s\n", n, buf);
+    return 0;
+}
+
 void initialize_console()
 {
     setvbuf(stdin, NULL, _IONBF, 0);
@@ -566,6 +581,15 @@ void run_console()
         .argtable = nullptr
     };
     ESP_ERROR_CHECK(esp_console_cmd_register(&reboot_cmd));
+    
+    const esp_console_cmd_t grbl_test_cmd = {
+        .command = "grbl_test",
+        .help = "GRBL test",
+        .hint = nullptr,
+        .func = &grbl_test,
+        .argtable = nullptr
+    };
+    ESP_ERROR_CHECK(esp_console_cmd_register(&grbl_test_cmd));
     
     const char* prompt = LOG_COLOR_I "esp32> " LOG_RESET_COLOR;
 
