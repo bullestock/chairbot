@@ -98,10 +98,6 @@
           ""
         ],
         [
-          "silk_over_copper|89985155|125239899|59ea88a4-aff1-4954-99a5-7903faff669b|00000000-0000-0000-0000-000000000000",
-          ""
-        ],
-        [
           "silk_overlap|92361000|115473232|3a9abe45-b487-4b60-88f9-83cac48fd102|9042d809-af3b-48d8-a121-6544ff8344ae",
           ""
         ],
@@ -219,6 +215,7 @@
         {
           "td_allow_use_two_tracks": true,
           "td_curve_segcount": 0,
+          "td_enabled": false,
           "td_height_ratio": 1.0,
           "td_length_ratio": 0.5,
           "td_maxheight": 2.0,
@@ -230,6 +227,7 @@
         {
           "td_allow_use_two_tracks": true,
           "td_curve_segcount": 0,
+          "td_enabled": false,
           "td_height_ratio": 1.0,
           "td_length_ratio": 0.5,
           "td_maxheight": 2.0,
@@ -241,6 +239,7 @@
         {
           "td_allow_use_two_tracks": true,
           "td_curve_segcount": 0,
+          "td_enabled": false,
           "td_height_ratio": 1.0,
           "td_length_ratio": 0.5,
           "td_maxheight": 2.0,
@@ -526,6 +525,7 @@
       "pin_to_pin": "warning",
       "power_pin_not_driven": "error",
       "same_local_global_label": "warning",
+      "same_local_global_power": "warning",
       "similar_label_and_power": "warning",
       "similar_labels": "warning",
       "similar_power": "warning",
@@ -573,8 +573,8 @@
     "meta": {
       "version": 5
     },
-    "net_colors": null,
-    "netclass_assignments": null,
+    "net_colors": {},
+    "netclass_assignments": {},
     "netclass_patterns": []
   },
   "pcbnew": {
@@ -718,7 +718,7 @@
         "uuid": "9ada4de6-91dc-4262-99e6-021036975da9"
       }
     ],
-    "used_designators": "H1-4",
+    "used_designators": "#PWR8,H1-4,J4",
     "variants": []
   },
   "sheets": [
