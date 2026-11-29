@@ -452,11 +452,26 @@ static int reboot(int, char**)
     return 0;
 }
 
-static int grbl_test(int, char**)
+struct grbl_cmd_args
 {
-    printf("GRBL test: TX\n");
+    struct arg_str* cmd;
+    struct arg_end* end;
+};
+
+grbl_cmd_args grbl_args;
+
+static int grbl(int argc, char** argv)
+{
+    int nerrors = arg_parse(argc, argv, (void**) &grbl_args);
+    if (nerrors != 0)
+    {
+        arg_print_errors(stderr, grbl_args.end, argv[0]);
+        return 1;
+    }
+    const auto cmd = grbl_args.cmd->sval[0];
     grbl_flush();
-    grbl_write("$I\n");
+    grbl_write(cmd);
+    grbl_write("\n");
     vTaskDelay(100 / portTICK_PERIOD_MS);
     printf("RX\n");
     char buf[100];
@@ -582,14 +597,16 @@ void run_console()
     };
     ESP_ERROR_CHECK(esp_console_cmd_register(&reboot_cmd));
     
-    const esp_console_cmd_t grbl_test_cmd = {
-        .command = "grbl_test",
-        .help = "GRBL test",
+    grbl_args.cmd = arg_str1(NULL, NULL, "<command>", "CMD");
+    grbl_args.end = arg_end(2);
+    const esp_console_cmd_t grbl_cmd = {
+        .command = "grbl",
+        .help = "GRBL command",
         .hint = nullptr,
-        .func = &grbl_test,
-        .argtable = nullptr
+        .func = &grbl,
+        .argtable = &grbl_args
     };
-    ESP_ERROR_CHECK(esp_console_cmd_register(&grbl_test_cmd));
+    ESP_ERROR_CHECK(esp_console_cmd_register(&grbl_cmd));
     
     const char* prompt = LOG_COLOR_I "esp32> " LOG_RESET_COLOR;
 
