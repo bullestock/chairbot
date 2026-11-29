@@ -1,12 +1,66 @@
 #include "config.h"
 
 #include "esp_log.h"
+#include <freertos/task.h>
+
+#include <assert.h>
+#include <stdlib.h>
+#include <string.h>
 
 constexpr const int BUF_SIZE = 127;
 constexpr const int READ_TIMEOUT = 3;
 constexpr const int PACKET_READ_TICS = 100 / portTICK_PERIOD_MS;
 
 static constexpr const char* TAG = "grbl";
+
+struct Write_item
+{
+    char* data;
+    Write_item* next;
+};
+
+static portMUX_TYPE write_queue_mux = portMUX_INITIALIZER_UNLOCKED;
+static Write_item* write_queue_head = nullptr;
+static Write_item* write_queue_tail = nullptr;
+static bool write_in_progress = false;
+static TaskHandle_t write_task_handle = nullptr;
+
+static void grbl_write_task(void*)
+{
+    while (true)
+    {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        while (true)
+        {
+            portENTER_CRITICAL(&write_queue_mux);
+            Write_item* item = write_queue_head;
+            if (item)
+            {
+                write_queue_head = item->next;
+                if (!write_queue_head)
+                    write_queue_tail = nullptr;
+                write_in_progress = true;
+            }
+            else
+                write_in_progress = false;
+            portEXIT_CRITICAL(&write_queue_mux);
+
+            if (!item)
+                break;
+
+            const auto size = strlen(item->data);
+            const auto wrote = uart_write_bytes(GRBL_UART_PORT, item->data, size);
+            assert(wrote == size);
+            free(item->data);
+            free(item);
+
+            portENTER_CRITICAL(&write_queue_mux);
+            write_in_progress = false;
+            portEXIT_CRITICAL(&write_queue_mux);
+        }
+    }
+}
 
 void grbl_init()
 {
@@ -33,6 +87,13 @@ void grbl_init()
     ESP_ERROR_CHECK(uart_set_rx_timeout(GRBL_UART_PORT, READ_TIMEOUT));
 
     ESP_LOGI(TAG, "UART driver installed");
+
+    if (xTaskCreate(grbl_write_task, "grbl_uart", 2048, NULL, 5,
+                    &write_task_handle) != pdPASS)
+    {
+        ESP_LOGE(TAG, "Failed to create UART write task");
+        abort();
+    }
 }
 
 void grbl_flush()
@@ -47,8 +108,41 @@ int grbl_read(char* buf, size_t buf_size)
 
 void grbl_write(const char* data)
 {
-    const auto wrote = uart_write_bytes(GRBL_UART_PORT, data, strlen(data));
-    assert(wrote == strlen(data));
+    const auto size = strlen(data);
+    auto* item = static_cast<Write_item*>(malloc(sizeof(Write_item)));
+    if (!item)
+    {
+        ESP_LOGE(TAG, "Failed to allocate UART queue item");
+        return;
+    }
+    item->data = static_cast<char*>(malloc(size + 1));
+    if (!item->data)
+    {
+        free(item);
+        ESP_LOGE(TAG, "Failed to allocate UART queue data");
+        return;
+    }
+    memcpy(item->data, data, size + 1);
+    item->next = nullptr;
+
+    portENTER_CRITICAL(&write_queue_mux);
+    if (write_queue_tail)
+        write_queue_tail->next = item;
+    else
+        write_queue_head = item;
+    write_queue_tail = item;
+    portEXIT_CRITICAL(&write_queue_mux);
+
+    assert(write_task_handle);
+    xTaskNotifyGive(write_task_handle);
+}
+
+bool grbl_write_complete()
+{
+    portENTER_CRITICAL(&write_queue_mux);
+    const bool complete = !write_queue_head && !write_in_progress;
+    portEXIT_CRITICAL(&write_queue_mux);
+    return complete;
 }
 
 // Local Variables:
