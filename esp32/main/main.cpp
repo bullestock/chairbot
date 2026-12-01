@@ -109,6 +109,18 @@ static void handle_sound(const ForwardAirFrame& frame,
     }
 }
 
+static void handle_nerf_position(const ForwardAirFrame& frame)
+{
+    char cmd[40];
+    sprintf(cmd, "G0X%dA%ld\n", (int) frame.data.nerf_pos.x, frame.data.nerf_pos.a);
+    grbl_write(cmd);
+}
+
+static void handle_nerf_fire()
+{
+    grbl_write("M3\nG4P1\nM5\n");
+}
+
 void handle_frame(const ForwardAirFrame& frame,
                   const Battery& battery)
 {
@@ -147,6 +159,13 @@ void handle_frame(const ForwardAirFrame& frame,
     case Command::Battery:
         handle_battery(battery, ret_frame);
         break;
+
+    case Command::NerfPosition:
+        handle_nerf_position(frame);
+        break;
+
+    case Command::NerfFire:
+        handle_nerf_fire();
     }
     
     set_crc(ret_frame);
@@ -164,11 +183,11 @@ void handle_frame(const ForwardAirFrame& frame,
     if (count > 100)
     {
         count = 0;
-        // Max <maxpwr> L <left stick> R <right stick> (<right mapped>)
-        printf("[%" PRId64 "] L %2.3f/%2.3f R %2.3f/%2.3f "
+        // Max <maxpwr> R <right stick> (<right mapped>)
+        printf("[%" PRId64 "] R %2.3f/%2.3f "
                "Power %2.2f/%2.2f Pivot %1.2f\n",
                total_packets,
-               frame.left_x, frame.left_y, frame.right_x, frame.right_y,
+               frame.right_x, frame.right_y,
                power_left, power_right, pivot);
         vTaskDelay(10/portTICK_PERIOD_MS);
     }
@@ -194,6 +213,8 @@ void main_loop(void* pvParameters)
     peripherals_blink_led(3);
     if (!i2s_init())
         peripherals_blink_led(10);
+
+    grbl_write("$HX\n");
 
     while (1)
     {
